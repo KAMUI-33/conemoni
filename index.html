@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conemoni</title>
+<style>
+/* ===== RESET & BASE ===== */
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --teal:#4dc4b4; --teal2:#3aafa0; --teal-light:#e6f9f7;
+  --orange:#ff8c42; --red:#e85d4a; --yellow:#ffd166;
+  --dark:#2d2d2d; --mid:#555; --light:#f0f8f7;
+  --white:#fff; --border:#e0f0ee;
+  --shadow:0 2px 12px rgba(0,0,0,0.07);
+  --radius:12px;
+}
+body{font-family:'Helvetica Neue','Hiragino Kaku Gothic ProN','BIZ UDPGothic',Meiryo,sans-serif;background:var(--light);min-height:100vh;display:flex;flex-direction:column;color:var(--dark);}
+
+/* ===== TOP BAR ===== */
+.topbar{background:var(--white);border-bottom:2px solid var(--border);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,0.06);position:sticky;top:0;z-index:200;gap:12px;flex-wrap:wrap;}
+.logo{display:flex;align-items:center;gap:7px;text-decoration:none;cursor:pointer;}
+.logo-dots{display:flex;gap:2px;align-items:center;}
+.logo-c{border-radius:50%;}
+.logo-text{font-size:24px;font-weight:900;color:var(--dark);font-style:italic;letter-spacing:.5px;}
+.logo-text span{color:var(--teal);}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+.emoney-box{border:2px solid #ccc;border-radius:8px;padding:4px 12px;text-align:right;}
+.emoney-lbl{font-size:10px;color:#888;}
+.emoney-amt{font-size:18px;font-weight:700;}
+.top-icons{display:flex;gap:8px;}
+.ti-btn{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:8px;transition:background .15s;}
+.ti-btn:hover{background:#f0f0f0;}
+.ti-circle{width:36px;height:36px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:17px;position:relative;}
+.ti-badge{position:absolute;top:-2px;right:-2px;background:var(--red);color:#fff;font-size:8px;font-weight:700;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #fff;}
+.ti-lbl{font-size:9px;color:#666;white-space:nowrap;}
+
+/* ===== PAGE SYSTEM ===== */
+.page{display:none;flex:1;overflow-y:auto;}
+.page.active{display:flex;flex-direction:column;}
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav{background:var(--white);border-top:2px solid var(--border);padding:10px 14px;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;flex-shrink:0;box-shadow:0 -2px 8px rgba(0,0,0,0.05);position:sticky;bottom:0;z-index:200;}
+.nav-btn{padding:8px 14px;border-radius:22px;border:none;font-size:12px;font-weight:700;cursor:pointer;transition:all .18s;color:#fff;background:var(--teal);white-space:nowrap;}
+.nav-btn:hover{filter:brightness(1.1);transform:translateY(-1px);}
+.nav-btn.active{background:var(--orange);}
+.nav-btn.emg{background:var(--red);}
+
+/* ===== AD BANNER ===== */
+.ad-bar{background:#fff;border-top:1px solid #eee;padding:5px 14px;display:flex;gap:8px;overflow:hidden;flex-shrink:0;}
+.ad-item{flex-shrink:0;background:#fff8e0;border:1.5px solid var(--yellow);border-radius:7px;padding:4px 14px;font-size:11px;font-weight:600;color:#555;white-space:nowrap;cursor:pointer;}
+.ad-item:hover{background:#fff0c0;}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:9px 22px;border-radius:24px;font-size:13px;font-weight:600;z-index:999;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ===== SECTION HEADER ===== */
+.sec-hd{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.sec-title{background:var(--teal);color:#fff;font-size:18px;font-weight:800;padding:8px 20px;border-radius:8px;}
+.sec-tag{background:var(--yellow);color:#333;font-size:13px;font-weight:700;padding:6px 16px;border-radius:8px;}
+
+/* ===== CARDS ===== */
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.btn-more{background:var(--teal);color:#fff;border:none;border-radius:20px;padding:6px 18px;font-size:12px;font-weight:700;cursor:pointer;transition:all .18s;margin-top:8px;}
+.btn-more:hover{background:var(--teal2);}
+
+/* =====================================================
+   PAGE: HOME (テレビ電話)
+   ===================================================== */
+#pg-home{padding:14px 18px;gap:12px;}
+.conn-panel{background:#fff;border-radius:var(--radius);padding:12px 18px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);flex-wrap:wrap;}
+.st-dot{width:10px;height:10px;border-radius:50%;background:#ccc;transition:background .3s;flex-shrink:0;}
+.st-dot.on{background:var(--teal);box-shadow:0 0 6px rgba(77,196,180,.6);}
+.st-dot.wait{background:var(--yellow);animation:blink 1s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.st-txt{font-size:13px;font-weight:600;color:#555;}
+.ri{border:2px solid #d0e8e5;border-radius:8px;padding:6px 12px;font-size:15px;font-weight:700;letter-spacing:3px;width:150px;text-align:center;outline:none;font-family:monospace;}
+.ri:focus{border-color:var(--teal);}
+.cb{padding:7px 18px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;transition:all .18s;white-space:nowrap;}
+.cb-teal{background:var(--teal);color:#fff;} .cb-teal:hover{background:var(--teal2);}
+.cb-org{background:var(--orange);color:#fff;} .cb-org:hover{background:#e87a32;}
+.cb-red{background:var(--red);color:#fff;display:none;} .cb-red.show{display:inline-block;} .cb-red:hover{background:#d04030;}
+.room-disp{font-size:12px;color:var(--teal);font-weight:600;background:var(--teal-light);padding:5px 12px;border-radius:20px;display:none;} .room-disp.show{display:block;}
+.video-area{background:#1a1a2e;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 8px 28px rgba(0,0,0,.22);aspect-ratio:16/9;max-height:calc(100vh - 280px);}
+.v-split{display:flex;height:100%;position:relative;}
+.v-half{flex:1;position:relative;overflow:hidden;background:#0e1220;display:flex;align-items:center;justify-content:center;}
+.v-half video{width:100%;height:100%;object-fit:cover;display:block;}
+.v-right{border-left:2px solid rgba(77,196,180,.3);}
+.v-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:rgba(255,255,255,.5);position:absolute;inset:0;pointer-events:none;}
+.v-ph-icon{font-size:44px;opacity:.5;} .v-ph-txt{font-size:12px;text-align:center;line-height:1.6;}
+.v-ph-spin{width:32px;height:32px;border:3px solid rgba(77,196,180,.2);border-top-color:var(--teal);border-radius:50%;animation:spin 1s linear infinite;display:none;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.v-lbl{position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:16px;z-index:5;}
+.v-div{position:absolute;top:0;bottom:0;left:50%;width:3px;background:linear-gradient(180deg,transparent,var(--teal) 20%,var(--teal) 80%,transparent);transform:translateX(-50%);z-index:10;pointer-events:none;}
+.v-pulse{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:15;pointer-events:none;}
+.v-pulse-inner{width:44px;height:44px;background:var(--teal);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 0 8px rgba(77,196,180,.2);animation:pulse 2.5s ease-in-out infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 8px rgba(77,196,180,.2),0 0 0 16px rgba(77,196,180,.08)}50%{box-shadow:0 0 0 14px rgba(77,196,180,.12),0 0 0 26px rgba(77,196,180,.04)}}
+.v-hud{position:absolute;top:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;z-index:12;background:linear-gradient(180deg,rgba(0,0,0,.5),transparent);}
+.v-live{background:rgba(77,196,180,.85);color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:12px;display:none;letter-spacing:.5px;} .v-live.show{display:block;}
+.v-rec{position:absolute;top:12px;right:14px;display:none;align-items:center;gap:5px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:16px;z-index:20;} .v-rec.show{display:flex;}
+.rec-d{width:7px;height:7px;border-radius:50%;background:var(--red);animation:blink 1s ease-in-out infinite;}
+.v-ctrl{position:absolute;bottom:0;left:0;right:0;padding:10px 14px;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent);display:flex;justify-content:center;gap:10px;z-index:20;opacity:0;transition:opacity .25s;}
+.video-area:hover .v-ctrl{opacity:1;}
+.ctrl-btn{width:40px;height:40px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;transition:all .15s;background:rgba(255,255,255,.18);color:#fff;}
+.ctrl-btn:hover{background:rgba(255,255,255,.3);transform:scale(1.1);}
+.ctrl-btn.on{background:rgba(77,196,180,.75);}
+.ctrl-btn.dng{background:rgba(232,93,74,.75);}
+.ctrl-btn.dng:hover{background:rgba(232,93,74,.95);}
+.home-bottom{display:flex;gap:12px;align-items:flex-start;}
+.chat-panel{background:#fff;border-radius:var(--radius);width:270px;flex-shrink:0;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;height:190px;}
+.chat-hd{background:var(--teal);color:#fff;padding:8px 13px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.chat-msgs{flex:1;overflow-y:auto;padding:9px 11px;display:flex;flex-direction:column;gap:7px;font-size:12px;}
+.cmsg{display:flex;flex-direction:column;gap:2px;}
+.cmsg.me{align-items:flex-end;} .cmsg.them{align-items:flex-start;}
+.cbubble{padding:5px 10px;border-radius:11px;max-width:85%;line-height:1.4;word-break:break-word;}
+.me .cbubble{background:var(--teal);color:#fff;border-radius:11px 11px 2px 11px;}
+.them .cbubble{background:#f0f0f0;color:#333;border-radius:11px 11px 11px 2px;}
+.cname{font-size:9px;color:#aaa;padding:0 4px;}
+.chat-in-row{display:flex;border-top:1px solid #eee;flex-shrink:0;}
+.chat-in{flex:1;padding:7px 9px;border:none;outline:none;font-size:12px;font-family:inherit;}
+.chat-send{background:var(--teal);color:#fff;border:none;padding:0 13px;cursor:pointer;font-size:15px;}
+.chat-send:hover{background:var(--teal2);}
+.qf-grid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.qf-card{background:#fff;border-radius:11px;padding:10px 8px;text-align:center;cursor:pointer;transition:all .18s;box-shadow:0 2px 8px rgba(0,0,0,.05);border:1.5px solid transparent;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:75px;justify-content:center;}
+.qf-card:hover{transform:translateY(-2px);box-shadow:0 5px 14px rgba(77,196,180,.15);border-color:var(--teal);}
+.qf-icon{font-size:22px;} .qf-lbl{font-size:11px;font-weight:600;color:#555;}
+.qf-card.dng:hover{border-color:var(--red);} .qf-card.dng .qf-lbl{color:var(--red);}
+/* SDP modal */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;display:none;align-items:center;justify-content:center;}
+.modal-ov.show{display:flex;}
+.modal{background:#fff;border-radius:16px;padding:28px;max-width:400px;width:92%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto;}
+.m-icon{font-size:44px;margin-bottom:10px;} .m-title{font-size:18px;font-weight:800;margin-bottom:7px;} .m-txt{font-size:13px;color:#666;line-height:1.7;margin-bottom:16px;}
+.m-code{font-size:28px;font-weight:900;letter-spacing:5px;color:var(--teal);font-family:monospace;background:var(--teal-light);padding:9px 18px;border-radius:9px;margin-bottom:14px;cursor:pointer;user-select:all;}
+.m-note{font-size:11px;color:#aaa;margin-bottom:14px;}
+.step-lbl{font-size:11px;color:var(--teal);font-weight:700;text-align:left;margin-bottom:3px;}
+.sdp-box{background:#f8f8f8;border:1px solid #ddd;border-radius:7px;padding:7px;font-size:10px;font-family:monospace;word-break:break-all;max-height:90px;overflow-y:auto;text-align:left;margin-bottom:9px;cursor:pointer;user-select:all;}
+.sdp-box:hover{border-color:var(--teal);}
+.sdp-in{width:100%;border:1.5px solid #d0e8e5;border-radius:7px;padding:7px 9px;font-size:11px;font-family:monospace;resize:none;height:75px;margin-bottom:9px;outline:none;}
+.sdp-in:focus{border-color:var(--teal);}
+.m-btn-row{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;}
+.m-btn{padding:8px 18px;border-radius:22px;border:none;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;}
+.m-btn-t{background:var(--teal);color:#fff;} .m-btn-t:hover{background:var(--teal2);}
+.m-btn-g{background:#eee;color:#555;} .m-btn-g:hover{background:#ddd;}
+.m-btn-o{background:var(--orange);color:#fff;} .m-btn-o:hover{background:#e87a32;}
+
+/* =====================================================
+   PAGE: ネットチラシ
+   ===================================================== */
+#pg-chirashi{padding:16px 18px;gap:18px;}
+.chirashi-region{font-size:12px;color:#666;margin-bottom:4px;}
+.flyer-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.flyer-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;cursor:pointer;transition:all .2s;}
+.flyer-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.12);}
+.flyer-img{width:100%;aspect-ratio:3/2;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;position:relative;overflow:hidden;}
+.flyer-store{padding:8px 10px;font-size:12px;font-weight:700;color:var(--dark);}
+.flyer-date{font-size:10px;color:#888;padding:0 10px 8px;}
+.flyer-tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin:0 10px 8px;}
+
+/* =====================================================
+   PAGE: Eラーニング
+   ===================================================== */
+#pg-elearn{padding:16px 18px;gap:18px;}
+.grade-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+.grade-tab{padding:7px 20px;border-radius:22px;border:none;font-size:14px;font-weight:700;cursor:pointer;transition:all .18s;background:var(--yellow);color:#333;}
+.grade-tab:hover{filter:brightness(.95);}
+.grade-tab.active{background:var(--teal);color:#fff;}
+.subject-section{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.subject-box{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);}
+.subject-box-title{font-size:14px;font-weight:800;color:var(--dark);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--teal-light);}
+.subj-list{display:flex;flex-direction:column;gap:8px;}
+.subj-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .15s;}
+.subj-item:hover{background:var(--teal-light);}
+.subj-dot{width:10px;height:10px;border-radius:50%;background:var(--teal);flex-shrink:0;}
+.subj-name{font-size:14px;font-weight:600;color:var(--dark);}
+.subj-arrow{margin-left:auto;color:var(--teal);font-size:14px;}
+.event-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.event-card{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:all .2s;}
+.event-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.12);}
+.event-img{width:100%;aspect-ratio:3/2;display:flex;align-items:center;justify-content:center;font-size:28px;}
+.event-info{padding:10px 12px;}
+.event-title{font-size:13px;font-weight:700;margin-bottom:4px;}
+.event-meta{font-size:11px;color:#888;}
+.month-btns{display:flex;flex-direction:column;gap:8px;}
+.month-btn{padding:9px 18px;border-radius:8px;border:none;font-size:13px;font-weight:700;cursor:pointer;background:var(--yellow);color:#333;transition:all .18s;}
+.month-btn:hover{filter:brightness(.95);}
+.event-row{display:flex;gap:14px;align-items:flex-start;}
+
+/* =====================================================
+   PAGE: デリバリー
+   ===================================================== */
+#pg-delivery{padding:16px 18px;gap:18px;}
+.demaecan-logo{font-size:28px;font-weight:900;color:#e63329;letter-spacing:1px;}
+.delivery-top{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.chain-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+.chain-logo{background:#fff;border-radius:9px;box-shadow:var(--shadow);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;padding:8px;gap:4px;}
+.chain-logo:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.12);}
+.chain-name{font-size:11px;font-weight:700;text-align:center;line-height:1.2;}
+.chain-icon{font-size:26px;}
+.food-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.food-cat{background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:12px 8px;text-align:center;cursor:pointer;transition:all .2s;}
+.food-cat:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.12);}
+.food-cat-img{width:56px;height:56px;border-radius:50%;margin:0 auto 7px;display:flex;align-items:center;justify-content:center;font-size:28px;}
+.food-cat-name{font-size:12px;font-weight:700;color:var(--dark);}
+.restaurant-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.rest-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;cursor:pointer;transition:all .2s;}
+.rest-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.12);}
+.rest-img{width:100%;aspect-ratio:3/2;display:flex;align-items:center;justify-content:center;font-size:36px;position:relative;}
+.rest-closed{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;}
+.rest-info{padding:9px 11px;}
+.rest-name{font-size:13px;font-weight:700;margin-bottom:4px;}
+.rest-meta{display:flex;gap:8px;font-size:11px;color:#888;}
+.rest-tag{background:var(--teal-light);color:var(--teal2);font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;}
+.coupon-banner{background:linear-gradient(135deg,#e63329,#ff6b6b);border-radius:var(--radius);padding:14px 20px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.coupon-txt h3{font-size:16px;font-weight:800;margin-bottom:4px;}
+.coupon-txt p{font-size:12px;opacity:.85;}
+.coupon-amt{font-size:32px;font-weight:900;background:rgba(255,255,255,.2);padding:6px 18px;border-radius:10px;white-space:nowrap;}
+
+/* =====================================================
+   PAGE: スマート家電
+   ===================================================== */
+#pg-smart{padding:16px 18px;gap:18px;}
+.smart-layout{display:grid;grid-template-columns:2fr 1fr;gap:18px;}
+.house-diagram{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;position:relative;min-height:420px;}
+.house-center{display:flex;flex-direction:column;align-items:center;justify-content:center;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;}
+.house-icon{font-size:64px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.15));}
+.device-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:relative;z-index:10;}
+.device-item{background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:10px 8px;text-align:center;cursor:pointer;transition:all .2s;border:2px solid transparent;position:relative;}
+.device-item:hover{border-color:var(--teal);transform:translateY(-2px);}
+.device-item.on{border-color:var(--teal);background:var(--teal-light);}
+.device-item.off{opacity:.6;}
+.device-emoji{font-size:26px;margin-bottom:4px;}
+.device-name{font-size:11px;font-weight:700;color:var(--dark);}
+.device-status{font-size:10px;font-weight:600;margin-top:2px;}
+.device-item.on .device-status{color:var(--teal);}
+.device-item.off .device-status{color:#aaa;}
+.wifi-icon{font-size:9px;position:absolute;top:5px;right:6px;color:var(--teal);opacity:.7;}
+.smart-ctrl-panel{display:flex;flex-direction:column;gap:12px;}
+.ctrl-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;}
+.ctrl-title{font-size:14px;font-weight:800;margin-bottom:10px;color:var(--dark);display:flex;align-items:center;gap:7px;}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f0f0f0;}
+.toggle-row:last-child{border-bottom:none;}
+.toggle-lbl{font-size:13px;color:#555;}
+.toggle{width:44px;height:24px;border-radius:12px;background:#ddd;position:relative;cursor:pointer;transition:background .25s;border:none;flex-shrink:0;}
+.toggle.on{background:var(--teal);}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .25s;}
+.toggle.on::after{left:23px;}
+.temp-ctrl{display:flex;align-items:center;gap:10px;justify-content:center;padding:6px 0;}
+.temp-num{font-size:28px;font-weight:900;color:var(--teal);min-width:60px;text-align:center;}
+.temp-btn{width:32px;height:32px;border-radius:50%;border:2px solid var(--teal);background:#fff;color:var(--teal);font-size:18px;cursor:pointer;font-weight:700;transition:all .15s;}
+.temp-btn:hover{background:var(--teal);color:#fff;}
+.energy-bar{background:var(--teal-light);border-radius:8px;padding:12px;text-align:center;}
+.energy-num{font-size:24px;font-weight:900;color:var(--teal);}
+.energy-lbl{font-size:11px;color:#888;margin-top:2px;}
+
+/* =====================================================
+   PAGE: 天気・NEWS
+   ===================================================== */
+#pg-weather{padding:16px 18px;gap:18px;}
+.weather-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.weather-card{background:linear-gradient(135deg,#1e90ff,#00bcd4);border-radius:var(--radius);padding:22px;color:#fff;box-shadow:0 8px 24px rgba(30,144,255,.3);}
+.w-location{font-size:13px;font-weight:600;opacity:.85;margin-bottom:6px;}
+.w-main{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+.w-emoji{font-size:64px;}
+.w-temp{font-size:52px;font-weight:900;line-height:1;}
+.w-unit{font-size:24px;opacity:.7;}
+.w-desc{font-size:16px;font-weight:700;margin-bottom:10px;}
+.w-sub{display:flex;gap:14px;font-size:13px;opacity:.8;}
+.forecast-row{display:flex;gap:8px;overflow-x:auto;margin-top:14px;}
+.forecast-day{background:rgba(255,255,255,.18);border-radius:9px;padding:9px 11px;text-align:center;flex-shrink:0;min-width:58px;}
+.fc-day{font-size:11px;font-weight:700;margin-bottom:4px;}
+.fc-icon{font-size:20px;margin-bottom:4px;}
+.fc-hi{font-size:13px;font-weight:700;}
+.fc-lo{font-size:11px;opacity:.7;}
+.weather-info{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px;}
+.wi-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f5f5f5;}
+.wi-row:last-child{border-bottom:none;}
+.wi-lbl{font-size:13px;color:#888;display:flex;align-items:center;gap:7px;}
+.wi-val{font-size:14px;font-weight:700;color:var(--dark);}
+.news-section{display:grid;grid-template-columns:2fr 1fr;gap:14px;}
+.news-feed{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.news-hd{background:var(--teal);color:#fff;padding:10px 16px;font-size:14px;font-weight:800;}
+.news-item{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .15s;}
+.news-item:hover{background:var(--teal-light);}
+.news-item:last-child{border-bottom:none;}
+.news-cat{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;flex-shrink:0;align-self:flex-start;margin-top:2px;}
+.news-txt{font-size:13px;font-weight:600;line-height:1.5;flex:1;}
+.news-time{font-size:10px;color:#aaa;flex-shrink:0;margin-top:2px;}
+.disaster-box{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.disaster-hd{background:var(--red);color:#fff;padding:10px 14px;font-size:14px;font-weight:800;}
+.disaster-item{padding:10px 13px;border-bottom:1px solid #f5f5f5;font-size:12px;}
+.disaster-item:last-child{border-bottom:none;}
+.disaster-lv{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:8px;margin-bottom:4px;}
+.dis-green{background:#d4edda;color:#155724;}
+.dis-yellow{background:#fff3cd;color:#856404;}
+.dis-red{background:#f8d7da;color:#721c24;}
+
+/* =====================================================
+   PAGE: 行政掲示板
+   ===================================================== */
+#pg-gyosei{padding:16px 18px;gap:18px;}
+.notice-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+.ntab{padding:7px 16px;border-radius:20px;border:none;font-size:13px;font-weight:700;cursor:pointer;transition:all .18s;background:#e0e0e0;color:#555;}
+.ntab:hover{filter:brightness(.95);}
+.ntab.active{background:var(--teal);color:#fff;}
+.notice-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;}
+.notice-list{display:flex;flex-direction:column;gap:10px;}
+.notice-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;cursor:pointer;transition:all .2s;border-left:4px solid var(--teal);}
+.notice-card:hover{transform:translateX(3px);box-shadow:0 6px 18px rgba(0,0,0,.1);}
+.notice-card.important{border-left-color:var(--red);}
+.notice-card.event{border-left-color:var(--orange);}
+.notice-card.welfare{border-left-color:#9c27b0;}
+.nc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;}
+.nc-cat{font-size:10px;font-weight:700;padding:2px 9px;border-radius:10px;}
+.cat-info{background:var(--teal-light);color:var(--teal2);}
+.cat-imp{background:#fdecea;color:var(--red);}
+.cat-ev{background:#fff3e0;color:var(--orange);}
+.cat-wel{background:#f3e5f5;color:#9c27b0;}
+.cat-tax{background:#e8f5e9;color:#388e3c;}
+.nc-date{font-size:10px;color:#aaa;}
+.nc-title{font-size:14px;font-weight:700;color:var(--dark);margin-bottom:4px;}
+.nc-body{font-size:12px;color:#666;line-height:1.6;}
+.nc-new{background:var(--red);color:#fff;font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px;}
+.notice-sidebar{display:flex;flex-direction:column;gap:12px;}
+.contact-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.contact-hd{background:var(--teal);color:#fff;padding:9px 14px;font-size:13px;font-weight:800;}
+.contact-item{display:flex;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid #f5f5f5;cursor:pointer;transition:background .15s;}
+.contact-item:hover{background:var(--teal-light);}
+.contact-item:last-child{border-bottom:none;}
+.contact-icon{font-size:22px;flex-shrink:0;}
+.contact-info h4{font-size:12px;font-weight:700;margin-bottom:2px;}
+.contact-info p{font-size:11px;color:#888;}
+.schedule-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.schedule-hd{background:var(--orange);color:#fff;padding:9px 14px;font-size:13px;font-weight:800;}
+.schedule-item{padding:9px 13px;border-bottom:1px solid #f5f5f5;font-size:12px;}
+.schedule-item:last-child{border-bottom:none;}
+.s-date{font-size:11px;font-weight:700;color:var(--orange);margin-bottom:2px;}
+.s-title{font-size:13px;font-weight:600;color:var(--dark);}
+.s-loc{font-size:11px;color:#888;}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px){
+  .flyer-grid{grid-template-columns:repeat(2,1fr);}
+  .chain-grid{grid-template-columns:repeat(3,1fr);}
+  .restaurant-grid{grid-template-columns:repeat(2,1fr);}
+  .smart-layout,.news-section,.notice-grid,.weather-layout,.delivery-top{grid-template-columns:1fr;}
+  .qf-grid{grid-template-columns:repeat(2,1fr);}
+  .event-row{flex-direction:column;}
+  .subject-section{grid-template-columns:1fr;}
+  .event-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:560px){
+  .flyer-grid,.food-cats,.device-grid{grid-template-columns:repeat(2,1fr);}
+  .chain-grid{grid-template-columns:repeat(2,1fr);}
+  .event-grid{grid-template-columns:1fr;}
+  .nav-btn{font-size:11px;padding:7px 10px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== TOP BAR ===== -->
+<header class="topbar">
+  <a class="logo" onclick="showPage('home')">
+    <div class="logo-dots">
+      <div class="logo-c" style="width:13px;height:13px;background:#4dc4b4;"></div>
+      <div class="logo-c" style="width:9px;height:9px;background:#ffd166;margin-top:-5px;"></div>
+      <div class="logo-c" style="width:11px;height:11px;background:#ff8c42;margin-top:2px;"></div>
+    </div>
+    <div class="logo-text"><span>C</span>onemoni</div>
+  </a>
+  <div class="topbar-right">
+    <div class="emoney-box">
+      <div><div class="emoney-lbl">電子マネー残高</div><div class="emoney-amt">3,800</div></div>
+    </div>
+    <div class="top-icons">
+      <button class="ti-btn" onclick="showToast('💴 電子マネー')"><div class="ti-circle">💴</div><span class="ti-lbl">電子マネー</span></button>
+      <button class="ti-btn" id="chatIconBtn"><div class="ti-circle">💬<div class="ti-badge" id="chatBadge" style="display:none">1</div></div><span class="ti-lbl">チャット</span></button>
+      <button class="ti-btn"><div class="ti-circle">👤<div class="ti-badge">3</div></div><span class="ti-lbl">入室中3</span></button>
+      <button class="ti-btn" onclick="toggleScreenShare()"><div class="ti-circle" id="shareIcon">🖥</div><span class="ti-lbl">画面共有</span></button>
+      <button class="ti-btn" onclick="toggleRecording()"><div class="ti-circle" id="recIcon">🎥</div><span class="ti-lbl">録音録画</span></button>
+    </div>
+  </div>
+</header>
+
+<!-- =====================================================
+     PAGE: ホーム (テレビ電話)
+     ===================================================== -->
+<div id="pg-home" class="page active">
+  <div class="conn-panel">
+    <div class="st-dot" id="stDot"></div>
+    <div class="st-txt" id="stTxt">未接続</div>
+    <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+      <span style="font-size:12px;color:#888;">ルームコード：</span>
+      <input class="ri" id="joinIn" maxlength="6" placeholder="123456" type="text">
+      <button class="cb cb-teal" onclick="createRoom()">部屋を作る</button>
+      <button class="cb cb-org" onclick="startJoin()">参加する</button>
+      <button class="cb cb-red" id="endBtn" onclick="endCall()">通話終了</button>
+      <div class="room-disp" id="roomDisp"></div>
+    </div>
+  </div>
+
+  <div class="video-area" id="videoArea">
+    <div class="v-split">
+      <div class="v-half">
+        <video id="localVid" autoplay muted playsinline></video>
+        <div class="v-ph" id="lPH">
+          <div class="v-ph-icon">📷</div>
+          <div class="v-ph-txt">「部屋を作る」でカメラ起動</div>
+        </div>
+        <div class="v-lbl">🏠 <span id="lLabel">あなた</span></div>
+      </div>
+      <div class="v-div"></div>
+      <div class="v-pulse" id="vPulse"><div class="v-pulse-inner">📡</div></div>
+      <div class="v-half v-right">
+        <video id="remoteVid" autoplay playsinline></video>
+        <div class="v-ph" id="rPH">
+          <div class="v-ph-icon">👨‍👩‍👧‍👦</div>
+          <div class="v-ph-txt">接続を待っています…</div>
+          <div class="v-ph-spin" id="rSpin"></div>
+        </div>
+        <div class="v-lbl">🏡 <span id="rLabel">相手</span></div>
+      </div>
+    </div>
+    <div class="v-hud">
+      <div class="v-live" id="vLive">● 接続中</div>
+    </div>
+    <div class="v-rec" id="vRec"><div class="rec-d"></div>REC</div>
+    <div class="v-ctrl">
+      <button class="ctrl-btn on" id="micBtn" onclick="toggleMic()" title="マイク">🎤</button>
+      <button class="ctrl-btn on" id="camBtn" onclick="toggleCam()" title="カメラ">📷</button>
+      <button class="ctrl-btn" onclick="toggleFullscreen()" title="全画面">⛶</button>
+      <button class="ctrl-btn dng" onclick="endCall()" title="終了">📵</button>
+    </div>
+  </div>
+
+  <div class="home-bottom">
+    <div class="chat-panel">
+      <div class="chat-hd">💬 チャット</div>
+      <div class="chat-msgs" id="chatMsgs">
+        <div class="cmsg them"><div class="cname">システム</div><div class="cbubble">接続するとチャットができます。</div></div>
+      </div>
+      <div class="chat-in-row">
+        <input class="chat-in" id="chatIn" placeholder="メッセージ…" onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="chat-send" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+    <div class="qf-grid">
+      <div class="qf-card dng" onclick="showPage('gyosei');showToast('🚨 緊急連絡')"><div class="qf-icon">🚨</div><div class="qf-lbl">緊急連絡</div></div>
+      <div class="qf-card" onclick="showPage('smart')"><div class="qf-icon">🏠</div><div class="qf-lbl">スマート家電</div></div>
+      <div class="qf-card" onclick="showPage('elearn')"><div class="qf-icon">📚</div><div class="qf-lbl">E-ラーニング</div></div>
+      <div class="qf-card" onclick="showPage('delivery')"><div class="qf-icon">🍜</div><div class="qf-lbl">デリバリー</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     PAGE: ネットチラシ
+     ===================================================== -->
+<div id="pg-chirashi" class="page">
+  <!-- 地域のチラシ -->
+  <div class="sec-hd"><div class="sec-title">地域のチラシ</div><div class="sec-tag">地域設定：381-0043</div></div>
+  <div class="flyer-grid">
+    <div class="flyer-card" onclick="showToast('スーパーのチラシを開く')">
+      <div class="flyer-img" style="background:linear-gradient(135deg,#e63329,#ff6b6b);">
+        <div style="text-align:center;padding:10px;">
+          <div style="font-size:22px;font-weight:900;">大繁盛市！</div>
+          <div style="font-size:12px;opacity:.9;margin-top:4px;">ネットスーパー</div>
+          <div style="font-size:11px;margin-top:6px;">🍎 新鮮野菜 特価！</div>
+        </div>
+      </div>
+      <div class="flyer-store">ネットスーパー</div>
+      <div class="flyer-date">2025/11/23〜11/26</div>
+      <div style="padding:0 10px 10px;"><button class="btn-more">もっと見る</button></div>
+    </div>
+    <div class="flyer-card" onclick="showToast('イオンのチラシを開く')">
+      <div class="flyer-img" style="background:linear-gradient(135deg,#e63329,#c0392b);">
+        <div style="text-align:center;padding:10px;">
+          <div style="font-size:14px;font-weight:900;">GRAND OPEN</div>
+          <div style="font-size:11px;margin-top:4px;">AEON STYLE</div>
+          <div style="font-size:20px;margin-top:4px;">🛍</div>
+        </div>
+      </div>
+      <div class="flyer-store">イオン</div>
+      <div class="flyer-date">10/27(土) 9:00〜</div>
+      <div style="padding:0 10px 10px;"><button class="btn-more">もっと見る</button></div>
+    </div>
+    <div class="flyer-card" onclick="showToast('BIGバリューのチラシを開く')">
+      <div class="flyer-img" style="background:linear-gradient(135deg,#ff8c00,#ffd700);">
+        <div style="text-align:center;padding:10px;">
+          <div style="font-size:16px;font-weight:900;color:#c00;">BIGバリュー</div>
+          <div style="font-size:12px;color:#333;margin-top:4px;">お値段異常！！</div>
+          <div style="font-size:22px;margin-top:4px;">🏷</div>
+        </div>
+      </div>
+      <div class="flyer-store">グランドセール</div>
+      <div class="flyer-date">夏の大特価セール中</div>
+      <div style="padding:0 10px 10px;"><button class="btn-more">もっと見る</button></div>
+    </div>
+    <div class="flyer-card" onclick="showToast('ブックオフのチラシを開く')">
+      <div class="flyer-img" style="background:linear-gradient(135deg,#1565c0,#0288d1);">
+        <div style="text-align:center;padding:10px;">
+          <div style="font-size:14px;font-weight:900;">NINTENDO SWITCH</div>
+          <div style="font-size:11px;margin-top:4px;">ソフト強化買取中！</div>
+          <div style="font-size:20px;margin-top:4px;">🎮</div>
+        </div>
+      </div>
+      <div class="flyer-store">ブックオフ</div>
+      <div class="flyer-date">最終更新：2022/05/24</div>
+      <div style="padding:0 10px 10px;"><button class="btn-more">もっと見る</button></div>
+    </div>
+  </div>
+
+  <!-- ネットのチラシ -->
+  <div class="sec-hd" style="margin-top:6px;"><div class="sec-title">ネットのチラシ</div><div class="sec-tag">地域設定：381-0043</div></div>
+  <div class="flyer-grid">
+    <div class="flyer-card" onclick="showToast('アウター大特集を開く')">
+      <div class="flyer-img" style="background:linear-gradient(135deg,#2e7d32,#43a047);">
+        <div style="text-align:center;padding:10px;">
+          <div style="font-size:15px;font-weight:900;">冬本番！</div>
+          <div style="font-size:12px;margin-top:4px;">アウター大特集</div>
+          <div style="font-size:11px;margin-top:4px;">¥340〜 大処分！</div>
+        </div>
+      </div>
+      <div class="flyer-store">ファッション特集</div>
+      <div class="flyer-date">期間限定セール</div>
+      <div style="padding:0 10px 10px;"><button class="btn-more">もっと見る</button></div>
+    </div>
+    <div class="flyer-card" onclick="showToast('カインズのチラシを開く')">
+      <div class="flyer-img" style="background:linear-gradient(135deg,#00838f,#006064);">
+        <div style="text-align:center;padding:10px;">
+          <div style="font-size:14px;font-weight:900;">会員感謝祭</div>
+          <div style="font-size:12px;margin-top:4px;">CAINZ</div>
+          <div style="font-size:20px;margin-top:4px;">🔧</div>
+        </div>
+      </div>
+      <div class="flyer-store">カインズ</div>
+      <div class="flyer-date">11/23〜11/26</div>
+      <div style="padding:0 10px 10px;"><button class="btn-more">もっと見る</button></div>
+    </div>
+    <div class="flyer-card" onclick="showToast('家電チラシを開く')">
+      <div class="flyer-img" style="background:linear-gradient(135deg,#6a1b9a,#8e24aa);">
+        <div style="text-align:center;padding:10px;">
+          <div style="font-size:14px;font-weight:900;">家電大特価</div>
+          <div style="font-size:20px;margin-top:6px;">📺💻🎧</div>
+        </div>
+      </div>
+      <div class="flyer-store">ケーズデンキ</div>
+      <div class="flyer-date">今週末限定！</div>
+      <div style="padding:0 10px 10px;"><button class="btn-more">もっと見る</button></div>
+    </div>
+    <div class="flyer-card" onclick="showToast('食料品チラシを開く')">
+      <div class="flyer-img" style="background:linear-gradient(135deg,#e65100,#ff8f00);">
+        <div style="text-align:center;padding:10px;">
+          <div style="font-size:15px;font-weight:900;">週末特売</div>
+          <div style="font-size:20px;margin-top:6px;">🥩🥦🍎</div>
+        </div>
+      </div>
+      <div class="flyer-store">西友</div>
+      <div class="flyer-date">毎週金・土・日</div>
+      <div style="padding:0 10px 10px;"><button class="btn-more">もっと見る</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     PAGE: Eラーニング
+     ===================================================== -->
+<div id="pg-elearn" class="page">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div class="sec-title" style="background:var(--teal);">E-ラーニング</div>
+    <div class="grade-tabs" id="gradeTabs">
+      <button class="grade-tab active" onclick="setGrade(this,'小学校')">小学校</button>
+      <button class="grade-tab" onclick="setGrade(this,'中学校')">中学校</button>
+      <button class="grade-tab" onclick="setGrade(this,'高校')">高校</button>
+      <button class="grade-tab" onclick="setGrade(this,'社会人')">社会人</button>
+    </div>
+  </div>
+
+  <div class="subject-section">
+    <div class="subject-box">
+      <div class="subject-box-title">9 教科</div>
+      <div class="subj-list">
+        <div class="subj-item" onclick="showToast('📖 国語の授業を開く')"><div class="subj-dot"></div><span class="subj-name">国語</span><span class="subj-arrow">›</span></div>
+        <div class="subj-item" onclick="showToast('🔢 算数・数学の授業を開く')"><div class="subj-dot"></div><span class="subj-name">算数・数学</span><span class="subj-arrow">›</span></div>
+        <div class="subj-item" onclick="showToast('🔬 理科の授業を開く')"><div class="subj-dot"></div><span class="subj-name">理科</span><span class="subj-arrow">›</span></div>
+        <div class="subj-item" onclick="showToast('🌏 社会の授業を開く')"><div class="subj-dot"></div><span class="subj-name">社会</span><span class="subj-arrow">›</span></div>
+        <div class="subj-item" onclick="showToast('🗣 英語の授業を開く')"><div class="subj-dot"></div><span class="subj-name">英語</span><span class="subj-arrow">›</span></div>
+        <div class="subj-item" onclick="showToast('🎵 音楽の授業を開く')"><div class="subj-dot"></div><span class="subj-name">音楽</span><span class="subj-arrow">›</span></div>
+        <div class="subj-item" onclick="showToast('🎨 美術の授業を開く')"><div class="subj-dot"></div><span class="subj-name">美術</span><span class="subj-arrow">›</span></div>
+        <div class="subj-item" onclick="showToast('🏃 保健体育の授業を開く')"><div class="subj-dot"></div><span class="subj-name">保健体育</span><span class="subj-arrow">›</span></div>
+        <div class="subj-item" onclick="showToast('🔨 技術家庭の授業を開く')"><div class="subj-dot"></div><span class="subj-name">技術家庭</span><span class="subj-arrow">›</span></div>
+      </div>
+    </div>
+    <div class="subject-box">
+      <div class="subject-box-title">他教科</div>
+      <div class="subj-list">
+        <div class="subj-item" onclick="showToast('💻 プログラミングの授業を開く')"><div class="subj-dot" style="background:#ff8c42;"></div><span class="subj-name">プログラミング</span><span class="subj-arrow" style="color:#ff8c42;">›</span></div>
+        <div class="subj-item" onclick="showToast('📊 経営学の授業を開く')"><div class="subj-dot" style="background:#ff8c42;"></div><span class="subj-name">経営学</span><span class="subj-arrow" style="color:#ff8c42;">›</span></div>
+        <div class="subj-item" onclick="showToast('👔 社会人教育の授業を開く')"><div class="subj-dot" style="background:#ff8c42;"></div><span class="subj-name">社会人教育</span><span class="subj-arrow" style="color:#ff8c42;">›</span></div>
+        <div class="subj-item" onclick="showToast('🏆 スキル取得の授業を開く')"><div class="subj-dot" style="background:#ff8c42;"></div><span class="subj-name">スキル取得</span><span class="subj-arrow" style="color:#ff8c42;">›</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-hd">
+      <div class="sec-title">オンラインイベント</div>
+      <div class="sec-tag">期間限定オンラインイベントなど実施しております</div>
+    </div>
+    <div class="event-row">
+      <div class="event-grid" style="flex:1;">
+        <div class="event-card" onclick="showToast('ミッシェル先生の授業に参加')">
+          <div class="event-img" style="background:linear-gradient(135deg,#ff8c42,#ffd166);">👩‍🏫</div>
+          <div class="event-info">
+            <div style="background:#ffd166;color:#333;font-size:10px;font-weight:700;padding:2px 8px;border-radius:8px;display:inline-block;margin-bottom:5px;">小学校低学年</div>
+            <div class="event-title">ミッシェル先生 オンライン授業 ZOOM</div>
+            <div class="event-meta">📅 6月26日 ｜ 参加費 ¥500 ｜ 定員20名</div>
+          </div>
+        </div>
+        <div class="event-card" onclick="showToast('夏休み自由研究イベントに参加')">
+          <div class="event-img" style="background:linear-gradient(135deg,#fffde7,#fff9c4);">☀️</div>
+          <div class="event-info">
+            <div class="event-title">夏休みの宿題に 自由研究特集</div>
+            <div class="event-meta">📅 8月12日(土)・19日(土) ｜ 事前にキットをご購入ください</div>
+          </div>
+        </div>
+        <div class="event-card" onclick="showToast('プログラミング教室に参加')">
+          <div class="event-img" style="background:linear-gradient(135deg,#e3f2fd,#bbdefb);">💻</div>
+          <div class="event-info">
+            <div class="event-title">プログラミング教室</div>
+            <div class="event-meta">📅 毎週金曜日</div>
+          </div>
+        </div>
+      </div>
+      <div class="month-btns">
+        <button class="month-btn" onclick="showToast('8月のイベント一覧')">8月イベント</button>
+        <button class="month-btn" onclick="showToast('9月のイベント一覧')">9月イベント</button>
+        <button class="month-btn" onclick="showToast('10月のイベント一覧')">10月イベント</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     PAGE: デリバリー
+     ===================================================== -->
+<div id="pg-delivery" class="page">
+  <div class="coupon-banner">
+    <div class="coupon-txt">
+      <h3>🎉 はじめてのご注文で使えるクーポン！</h3>
+      <p>アプリから2,200円以上のご注文で利用可能。さらに次回も使える300円クーポンも！</p>
+    </div>
+    <div class="coupon-amt">¥1,900 OFF</div>
+  </div>
+
+  <div class="delivery-top">
+    <div>
+      <div class="demaecan-logo" style="margin-bottom:12px;">Demaecan</div>
+      <div style="font-size:12px;color:#888;margin-bottom:10px;">100,000店舗以上！店舗数 <strong style="color:#e63329;">国内最大級 👑</strong></div>
+      <div class="chain-grid">
+        <div class="chain-logo" onclick="showToast('マクドナルドのメニューへ')"><div class="chain-icon">🍔</div><div class="chain-name">マクドナルド</div></div>
+        <div class="chain-logo" onclick="showToast('ガストのメニューへ')"><div class="chain-icon">🍳</div><div class="chain-name">ガスト</div></div>
+        <div class="chain-logo" onclick="showToast('ドミノピザのメニューへ')"><div class="chain-icon">🍕</div><div class="chain-name">Domino's</div></div>
+        <div class="chain-logo" onclick="showToast('CoCo壱番屋のメニューへ')"><div class="chain-icon">🍛</div><div class="chain-name">CoCo壱番屋</div></div>
+        <div class="chain-logo" onclick="showToast('松屋のメニューへ')"><div class="chain-icon">🍚</div><div class="chain-name">松屋</div></div>
+        <div class="chain-logo" onclick="showToast('吉野家のメニューへ')"><div class="chain-icon">🥩</div><div class="chain-name">吉野家</div></div>
+        <div class="chain-logo" onclick="showToast('ほっともっとのメニューへ')"><div class="chain-icon">🍱</div><div class="chain-name">ほっともっと</div></div>
+        <div class="chain-logo" onclick="showToast('ピザハットのメニューへ')"><div class="chain-icon">🍕</div><div class="chain-name">ピザハット</div></div>
+        <div class="chain-logo" onclick="showToast('なか卯のメニューへ')"><div class="chain-icon">🍜</div><div class="chain-name">なか卯</div></div>
+        <div class="chain-logo" onclick="showToast('餃子の王将のメニューへ')"><div class="chain-icon">🥟</div><div class="chain-name">餃子の王将</div></div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:14px;font-weight:800;color:var(--dark);margin-bottom:12px;">カテゴリから選ぶ</div>
+      <div class="food-cats">
+        <div class="food-cat" onclick="showToast('レストランから選ぶ')"><div class="food-cat-img" style="background:#fff0e0;">🍽</div><div class="food-cat-name">レストラン</div></div>
+        <div class="food-cat" onclick="showToast('カレーから選ぶ')"><div class="food-cat-img" style="background:#fff8e0;">🍛</div><div class="food-cat-name">カレー</div></div>
+        <div class="food-cat" onclick="showToast('お弁当から選ぶ')"><div class="food-cat-img" style="background:#e8f5e9;">🍱</div><div class="food-cat-name">弁当</div></div>
+        <div class="food-cat" onclick="showToast('中華から選ぶ')"><div class="food-cat-img" style="background:#fce4ec;">🥟</div><div class="food-cat-name">中華</div></div>
+        <div class="food-cat" onclick="showToast('ピザから選ぶ')"><div class="food-cat-img" style="background:#fff3e0;">🍕</div><div class="food-cat-name">ピザ</div></div>
+        <div class="food-cat" onclick="showToast('ハンバーガーから選ぶ')"><div class="food-cat-img" style="background:#e3f2fd;">🍔</div><div class="food-cat-name">ハンバーガー</div></div>
+        <div class="food-cat" onclick="showToast('お寿司から選ぶ')"><div class="food-cat-img" style="background:#e8f5e9;">🍣</div><div class="food-cat-name">寿司</div></div>
+        <div class="food-cat" onclick="showToast('丼から選ぶ')"><div class="food-cat-img" style="background:#fce4ec;">🍚</div><div class="food-cat-name">丼</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div style="font-size:14px;font-weight:800;color:var(--dark);margin-bottom:12px;">近くのお店</div>
+    <div class="restaurant-grid">
+      <div class="rest-card" onclick="showToast('ドミノピザ 長野店')">
+        <div class="rest-img" style="background:linear-gradient(135deg,#1565c0,#0288d1);">
+          🍕<div class="rest-closed">受付時間外</div>
+        </div>
+        <div class="rest-info">
+          <div class="rest-name">ドミノ・ピザ 長野三輪店</div>
+          <div class="rest-meta"><span>⭐ 3.6</span><span class="rest-tag">送料無料</span><span>20〜30分</span></div>
+        </div>
+      </div>
+      <div class="rest-card" onclick="showToast('ピザハット イオンタウン長野三輪店')">
+        <div class="rest-img" style="background:linear-gradient(135deg,#c62828,#e53935);">
+          🍕<div class="rest-closed">受付時間外</div>
+        </div>
+        <div class="rest-info">
+          <div class="rest-name">ピザハット イオンタウン長野三輪店</div>
+          <div class="rest-meta"><span>⭐ 4.7</span><span class="rest-tag">送料無料</span></div>
+        </div>
+      </div>
+      <div class="rest-card" onclick="showToast('ガスト 長野SBC通り店')">
+        <div class="rest-img" style="background:linear-gradient(135deg,#1b5e20,#388e3c);">
+          🍳<div class="rest-closed">受付時間外</div>
+        </div>
+        <div class="rest-info">
+          <div class="rest-name">ガスト 長野SBC通り店</div>
+          <div class="rest-meta"><span>⭐ 4.4</span><span class="rest-tag">送料無料</span></div>
+        </div>
+      </div>
+      <div class="rest-card" onclick="showToast('から好し 長野店')">
+        <div class="rest-img" style="background:linear-gradient(135deg,#e65100,#ff8f00);">
+          🍗
+        </div>
+        <div class="rest-info">
+          <div class="rest-name">から好し（ガスト長野SBC店内）</div>
+          <div class="rest-meta"><span class="rest-tag">送料無料</span></div>
+        </div>
+      </div>
+      <div class="rest-card" onclick="showToast('MONZEN TERRACE ENYA')">
+        <div class="rest-img" style="background:linear-gradient(135deg,#37474f,#546e7a);">
+          🍣
+        </div>
+        <div class="rest-info">
+          <div class="rest-name">MONZEN TERRACE ENYA</div>
+          <div class="rest-meta"><span>⭐ 4.2</span></div>
+        </div>
+      </div>
+      <div class="rest-card" onclick="showToast('なか卯 長野店')">
+        <div class="rest-img" style="background:linear-gradient(135deg,#f57f17,#f9a825);">
+          🍚
+        </div>
+        <div class="rest-info">
+          <div class="rest-name">なか卯 長野インター店</div>
+          <div class="rest-meta"><span>⭐ 4.0</span><span class="rest-tag">送料無料</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     PAGE: スマート家電
+     ===================================================== -->
+<div id="pg-smart" class="page">
+  <div class="smart-layout">
+    <!-- デバイスグリッド -->
+    <div>
+      <div style="font-size:14px;font-weight:800;color:var(--dark);margin-bottom:12px;">🏠 接続中のデバイス</div>
+      <div class="device-grid" id="deviceGrid">
+        <div class="device-item on" onclick="toggleDevice(this,'テレビ')"><div class="wifi-icon">📶</div><div class="device-emoji">📺</div><div class="device-name">テレビ</div><div class="device-status">ON</div></div>
+        <div class="device-item on" onclick="toggleDevice(this,'エアコン')"><div class="wifi-icon">📶</div><div class="device-emoji">❄️</div><div class="device-name">エアコン</div><div class="device-status">冷房 26℃</div></div>
+        <div class="device-item on" onclick="toggleDevice(this,'照明')"><div class="wifi-icon">📶</div><div class="device-emoji">💡</div><div class="device-name">照明</div><div class="device-status">ON</div></div>
+        <div class="device-item off" onclick="toggleDevice(this,'掃除機')"><div class="wifi-icon">📶</div><div class="device-emoji">🤖</div><div class="device-name">掃除機</div><div class="device-status">OFF</div></div>
+        <div class="device-item on" onclick="toggleDevice(this,'冷蔵庫')"><div class="wifi-icon">📶</div><div class="device-emoji">🧊</div><div class="device-name">冷蔵庫</div><div class="device-status">3℃ 正常</div></div>
+        <div class="device-item off" onclick="toggleDevice(this,'洗濯機')"><div class="wifi-icon">📶</div><div class="device-emoji">🌀</div><div class="device-name">洗濯機</div><div class="device-status">OFF</div></div>
+        <div class="device-item on" onclick="toggleDevice(this,'監視カメラ')"><div class="wifi-icon">📶</div><div class="device-emoji">📷</div><div class="device-name">監視カメラ</div><div class="device-status">録画中</div></div>
+        <div class="device-item on" onclick="toggleDevice(this,'スマートキー')"><div class="wifi-icon">📶</div><div class="device-emoji">🔐</div><div class="device-name">スマートキー</div><div class="device-status">施錠済み</div></div>
+        <div class="device-item off" onclick="toggleDevice(this,'電子レンジ')"><div class="wifi-icon">📶</div><div class="device-emoji">📦</div><div class="device-name">電子レンジ</div><div class="device-status">OFF</div></div>
+        <div class="device-item on" onclick="toggleDevice(this,'炊飯器')"><div class="wifi-icon">📶</div><div class="device-emoji">🍚</div><div class="device-name">炊飯ジャー</div><div class="device-status">保温中</div></div>
+        <div class="device-item on" onclick="toggleDevice(this,'太陽光発電')"><div class="wifi-icon">📶</div><div class="device-emoji">☀️</div><div class="device-name">太陽光発電</div><div class="device-status">発電中</div></div>
+        <div class="device-item on" onclick="toggleDevice(this,'蓄電池')"><div class="wifi-icon">📶</div><div class="device-emoji">🔋</div><div class="device-name">蓄電池</div><div class="device-status">78%</div></div>
+      </div>
+    </div>
+
+    <!-- コントロールパネル -->
+    <div class="smart-ctrl-panel">
+      <div class="ctrl-card">
+        <div class="ctrl-title">❄️ エアコン設定</div>
+        <div class="temp-ctrl">
+          <button class="temp-btn" onclick="changeTemp(-1)">－</button>
+          <div class="temp-num" id="tempNum">26℃</div>
+          <button class="temp-btn" onclick="changeTemp(1)">＋</button>
+        </div>
+        <div class="toggle-row"><span class="toggle-lbl">冷房</span><button class="toggle on" id="ac-cool" onclick="toggleSwitch(this)"></button></div>
+        <div class="toggle-row"><span class="toggle-lbl">送風</span><button class="toggle" id="ac-fan" onclick="toggleSwitch(this)"></button></div>
+        <div class="toggle-row"><span class="toggle-lbl">タイマー</span><button class="toggle" id="ac-timer" onclick="toggleSwitch(this)"></button></div>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-title">💡 照明設定</div>
+        <div class="toggle-row"><span class="toggle-lbl">リビング</span><button class="toggle on" onclick="toggleSwitch(this)"></button></div>
+        <div class="toggle-row"><span class="toggle-lbl">寝室</span><button class="toggle" onclick="toggleSwitch(this)"></button></div>
+        <div class="toggle-row"><span class="toggle-lbl">玄関</span><button class="toggle on" onclick="toggleSwitch(this)"></button></div>
+        <div class="toggle-row"><span class="toggle-lbl">外灯</span><button class="toggle on" onclick="toggleSwitch(this)"></button></div>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-title">⚡ エネルギー管理</div>
+        <div class="energy-bar">
+          <div class="energy-num">4.2 kWh</div>
+          <div class="energy-lbl">本日の発電量</div>
+        </div>
+        <div style="margin-top:10px;">
+          <div class="toggle-row"><span class="toggle-lbl">🔋 蓄電池 充電</span><button class="toggle on" onclick="toggleSwitch(this)"></button></div>
+          <div class="toggle-row"><span class="toggle-lbl">🏠→🔌 売電モード</span><button class="toggle" onclick="toggleSwitch(this)"></button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     PAGE: 天気・NEWS
+     ===================================================== -->
+<div id="pg-weather" class="page">
+  <div class="weather-layout">
+    <div class="weather-card">
+      <div class="w-location">📍 長野市 三輪 (381-0043)</div>
+      <div class="w-main">
+        <div class="w-emoji">⛅</div>
+        <div><div class="w-temp">18<span class="w-unit">℃</span></div></div>
+      </div>
+      <div class="w-desc">くもり時々晴れ</div>
+      <div class="w-sub">
+        <span>💧 湿度 62%</span>
+        <span>💨 北北東 3m/s</span>
+        <span>最低 12℃ / 最高 21℃</span>
+      </div>
+      <div class="forecast-row">
+        <div class="forecast-day"><div class="fc-day">今日</div><div class="fc-icon">⛅</div><div class="fc-hi">18℃</div><div class="fc-lo">12℃</div></div>
+        <div class="forecast-day"><div class="fc-day">明日</div><div class="fc-icon">☀️</div><div class="fc-hi">22℃</div><div class="fc-lo">14℃</div></div>
+        <div class="forecast-day"><div class="fc-day">木</div><div class="fc-icon">🌧</div><div class="fc-hi">16℃</div><div class="fc-lo">10℃</div></div>
+        <div class="forecast-day"><div class="fc-day">金</div><div class="fc-icon">⛅</div><div class="fc-hi">19℃</div><div class="fc-lo">11℃</div></div>
+        <div class="forecast-day"><div class="fc-day">土</div><div class="fc-icon">☀️</div><div class="fc-hi">23℃</div><div class="fc-lo">15℃</div></div>
+        <div class="forecast-day"><div class="fc-day">日</div><div class="fc-icon">🌤</div><div class="fc-hi">20℃</div><div class="fc-lo">13℃</div></div>
+      </div>
+    </div>
+    <div class="weather-info">
+      <div style="font-size:14px;font-weight:800;margin-bottom:4px;">生活情報</div>
+      <div class="wi-row"><div class="wi-lbl">☂️ 傘</div><div class="wi-val">必要なし</div></div>
+      <div class="wi-row"><div class="wi-lbl">👕 洗濯</div><div class="wi-val">乾きやすい</div></div>
+      <div class="wi-row"><div class="wi-lbl">🌞 紫外線</div><div class="wi-val">やや強い</div></div>
+      <div class="wi-row"><div class="wi-lbl">😷 花粉</div><div class="wi-val">少ない</div></div>
+      <div class="wi-row"><div class="wi-lbl">🌬 乾燥</div><div class="wi-val">普通</div></div>
+      <div class="wi-row"><div class="wi-lbl">🌈 お出かけ</div><div class="wi-val" style="color:var(--teal);">まずまず</div></div>
+    </div>
+  </div>
+
+  <div class="news-section">
+    <div class="news-feed">
+      <div class="news-hd">📰 最新ニュース</div>
+      <div class="news-item" onclick="showToast('ニュースを読む')"><span class="news-cat" style="background:#fdecea;color:var(--red);">政治</span><div class="news-txt">衆議院選挙、各党の公約が出揃う。経済対策・子育て支援が焦点に。</div><div class="news-time">12分前</div></div>
+      <div class="news-item" onclick="showToast('ニュースを読む')"><span class="news-cat" style="background:var(--teal-light);color:var(--teal2);">地域</span><div class="news-txt">長野市、新しい公共施設の建設計画を発表。2026年完成予定。</div><div class="news-time">1時間前</div></div>
+      <div class="news-item" onclick="showToast('ニュースを読む')"><span class="news-cat" style="background:#e3f2fd;color:#1565c0;">経済</span><div class="news-txt">日銀、金利政策を据え置き。円安傾向が続く見通し。</div><div class="news-time">2時間前</div></div>
+      <div class="news-item" onclick="showToast('ニュースを読む')"><span class="news-cat" style="background:#e8f5e9;color:#2e7d32;">スポーツ</span><div class="news-txt">長野パルセイロ、ホームゲームで3連勝。昇格争いが激化。</div><div class="news-time">3時間前</div></div>
+      <div class="news-item" onclick="showToast('ニュースを読む')"><span class="news-cat" style="background:#fff3e0;color:var(--orange);">生活</span><div class="news-txt">食料品の値上がりが続く。家計への影響と節約術を紹介。</div><div class="news-time">4時間前</div></div>
+      <div class="news-item" onclick="showToast('ニュースを読む')"><span class="news-cat" style="background:#f3e5f5;color:#9c27b0;">科学</span><div class="news-txt">スマートTV市場が急拡大。2030年には世帯普及率80%超えの予測。</div><div class="news-time">5時間前</div></div>
+    </div>
+    <div class="disaster-box">
+      <div class="disaster-hd">⚠️ 防災・緊急情報</div>
+      <div class="disaster-item"><div class="disaster-lv dis-green">情報なし</div><div>長野市 現在 特別注意情報はありません</div></div>
+      <div class="disaster-item"><div class="disaster-lv dis-yellow">注意報</div><div>長野県北部 強風注意報（本日夜〜明日朝）</div></div>
+      <div class="disaster-item"><div class="disaster-lv dis-green">平常</div><div>河川水位 正常範囲内</div></div>
+      <div class="disaster-item" style="cursor:pointer;color:var(--teal);font-weight:600;" onclick="showToast('避難場所マップを開く')">📍 近くの避難場所を確認 ›</div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     PAGE: 行政掲示板
+     ===================================================== -->
+<div id="pg-gyosei" class="page">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <div class="sec-title">行政掲示板</div>
+    <div class="notice-tabs">
+      <button class="ntab active" onclick="setNoticeTab(this,'全て')">全て</button>
+      <button class="ntab" onclick="setNoticeTab(this,'お知らせ')">お知らせ</button>
+      <button class="ntab" onclick="setNoticeTab(this,'イベント')">イベント</button>
+      <button class="ntab" onclick="setNoticeTab(this,'福祉')">福祉・医療</button>
+      <button class="ntab" onclick="setNoticeTab(this,'税金')">税金・手続き</button>
+    </div>
+  </div>
+
+  <div class="notice-grid">
+    <div class="notice-list">
+      <div class="notice-card important" onclick="showToast('お知らせを読む')">
+        <div class="nc-top"><span class="nc-cat cat-imp">🚨 重要</span><span class="nc-date">2025/11/20</span><span class="nc-new">NEW</span></div>
+        <div class="nc-title">冬の停電対策について — 準備のお願い</div>
+        <div class="nc-body">今冬は電力需給が逼迫する恐れがあります。節電対策と非常用電源の準備をお願いします。</div>
+      </div>
+      <div class="notice-card event" onclick="showToast('イベント詳細を読む')">
+        <div class="nc-top"><span class="nc-cat cat-ev">🎉 イベント</span><span class="nc-date">2025/11/18</span><span class="nc-new">NEW</span></div>
+        <div class="nc-title">長野市民祭り 2025 開催のお知らせ</div>
+        <div class="nc-body">11月23日（土）〜24日（日）、善光寺周辺にて。地域の伝統芸能・飲食ブース・子供向けコーナーあり。</div>
+      </div>
+      <div class="notice-card welfare" onclick="showToast('福祉情報を読む')">
+        <div class="nc-top"><span class="nc-cat cat-wel">❤️ 福祉</span><span class="nc-date">2025/11/15</span></div>
+        <div class="nc-title">高齢者見守りサービス 無料申請受付中</div>
+        <div class="nc-body">75歳以上のひとり暮らしの方を対象に、定期連絡・緊急通報サービスを無料で提供します。</div>
+      </div>
+      <div class="notice-card" onclick="showToast('お知らせを読む')">
+        <div class="nc-top"><span class="nc-cat cat-info">📋 お知らせ</span><span class="nc-date">2025/11/10</span></div>
+        <div class="nc-title">ごみ収集カレンダー 2026年版 配布開始</div>
+        <div class="nc-body">12月より各戸に配布予定。市のホームページからもダウンロードできます。</div>
+      </div>
+      <div class="notice-card" onclick="showToast('税金情報を読む')">
+        <div class="nc-top"><span class="nc-cat cat-tax">💰 税金</span><span class="nc-date">2025/11/05</span></div>
+        <div class="nc-title">令和7年度 市民税・県民税 納税通知書の発送について</div>
+        <div class="nc-body">6月上旬に発送予定です。口座振替・コンビニ払い・スマホ決済が利用可能です。</div>
+      </div>
+      <div class="notice-card event" onclick="showToast('子育て支援情報を読む')">
+        <div class="nc-top"><span class="nc-cat cat-ev">👶 子育て</span><span class="nc-date">2025/11/01</span></div>
+        <div class="nc-title">子育て応援券（第3子以降）申請受付開始</div>
+        <div class="nc-body">第3子以降を養育するご家庭に月額1万円を支給。申請は市役所子育て支援課または窓口で。</div>
+      </div>
+    </div>
+
+    <div class="notice-sidebar">
+      <div class="contact-card">
+        <div class="contact-hd">📞 緊急連絡先</div>
+        <div class="contact-item" onclick="showToast('警察に連絡')"><div class="contact-icon">🚔</div><div class="contact-info"><h4>警察（長野中央署）</h4><p>026-235-0110</p></div></div>
+        <div class="contact-item" onclick="showToast('救急車に連絡')"><div class="contact-icon">🚑</div><div class="contact-info"><h4>救急・消防</h4><p>119</p></div></div>
+        <div class="contact-item" onclick="showToast('市役所に連絡')"><div class="contact-icon">🏛</div><div class="contact-info"><h4>長野市役所</h4><p>026-226-4911</p></div></div>
+        <div class="contact-item" onclick="showToast('子育て支援に連絡')"><div class="contact-icon">👶</div><div class="contact-info"><h4>子育て支援課</h4><p>026-224-5036</p></div></div>
+      </div>
+      <div class="schedule-card">
+        <div class="schedule-hd">📅 今後のイベント</div>
+        <div class="schedule-item"><div class="s-date">11月23日(土)</div><div class="s-title">長野市民祭り</div><div class="s-loc">📍 善光寺周辺</div></div>
+        <div class="schedule-item"><div class="s-date">12月1日(日)</div><div class="s-title">健康診断（無料）</div><div class="s-loc">📍 市民体育館</div></div>
+        <div class="schedule-item"><div class="s-date">12月10日(火)</div><div class="s-title">子育て相談会</div><div class="s-loc">📍 子育て支援センター</div></div>
+        <div class="schedule-item"><div class="s-date">12月25日(水)</div><div class="s-title">クリスマスイベント</div><div class="s-loc">📍 長野駅前広場</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BOTTOM NAV ===== -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-home" onclick="showPage('home')">ホーム</button>
+  <button class="nav-btn emg" onclick="showToast('🚨 緊急連絡')">緊急連絡</button>
+  <button class="nav-btn" id="nav-chirashi" onclick="showPage('chirashi')">ネットチラシ</button>
+  <button class="nav-btn" id="nav-elearn" onclick="showPage('elearn')">E-ラーニング</button>
+  <button class="nav-btn" id="nav-delivery" onclick="showPage('delivery')">デリバリー</button>
+  <button class="nav-btn" id="nav-smart" onclick="showPage('smart')">スマート家電</button>
+  <button class="nav-btn" id="nav-weather" onclick="showPage('weather')">天気・NEWS</button>
+  <button class="nav-btn" id="nav-gyosei" onclick="showPage('gyosei')">行政掲示板</button>
+  <button class="nav-btn" onclick="showToast('💁 コンシェルジュ')">コンシェルジュ</button>
+  <button class="nav-btn" onclick="showToast('⚙ 各種設定')">各種設定</button>
+</nav>
+
+<!-- ===== AD BANNER ===== -->
+<div class="ad-bar">
+  <div class="ad-item">🎁 父の日ギフト 全国送料無料</div>
+  <div class="ad-item">👔 ユニクロ 創業感謝祭 4日間限定！</div>
+  <div class="ad-item">🚗 カーセンサー No.1獲得！</div>
+  <div class="ad-item">🏠 不動産 地域最安値</div>
+  <div class="ad-item">📱 スマートフォン 機種変更キャンペーン</div>
+</div>
+
+<!-- ===== MODALS (WebRTC) ===== -->
+<div class="modal-ov" id="modalCreate">
+  <div class="modal">
+    <div class="m-icon">🏠</div>
+    <div class="m-title">部屋を作りました！</div>
+    <div class="m-txt">このコードを相手に伝えてください。</div>
+    <div class="m-code" id="roomCode" onclick="copyRoomCode()" title="クリックでコピー">------</div>
+    <div class="m-note">📋 クリックでコピー</div>
+    <div class="step-lbl">📤 あなたのオファー（相手に送る）</div>
+    <div class="sdp-box" id="offerBox" onclick="copyEl(this)">生成中…</div>
+    <div class="m-note">👆 クリックでコピー → 相手に送信</div>
+    <div class="step-lbl">📥 相手のアンサーを貼り付け</div>
+    <textarea class="sdp-in" id="answerIn" placeholder="相手から届いたアンサーをここに貼り付け…"></textarea>
+    <div class="m-btn-row">
+      <button class="m-btn m-btn-t" onclick="acceptAnswer()">✅ 接続開始</button>
+      <button class="m-btn m-btn-g" onclick="closeM('modalCreate')">後で</button>
+    </div>
+  </div>
+</div>
+<div class="modal-ov" id="modalJoin">
+  <div class="modal">
+    <div class="m-icon">🚪</div>
+    <div class="m-title">部屋に参加する</div>
+    <div class="m-txt">相手から受け取ったオファーを貼り付けてください。</div>
+    <div class="step-lbl">📥 相手のオファーを貼り付け</div>
+    <textarea class="sdp-in" id="offerIn" placeholder="オファーをここに貼り付け…"></textarea>
+    <div id="answerSec" style="display:none;">
+      <div class="step-lbl">📤 あなたのアンサー（相手に送る）</div>
+      <div class="sdp-box" id="answerBox" onclick="copyEl(this)"></div>
+      <div class="m-note">👆 クリックでコピー → 相手に送信</div>
+    </div>
+    <div class="m-btn-row">
+      <button class="m-btn m-btn-o" id="genAnswerBtn" onclick="generateAnswer()">📡 アンサー生成</button>
+      <button class="m-btn m-btn-g" onclick="closeM('modalJoin')">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== PAGE NAVIGATION =====
+const PAGES = ['home','chirashi','elearn','delivery','smart','weather','gyosei'];
+
+function showPage(id) {
+  PAGES.forEach(p => {
+    document.getElementById('pg-'+p).classList.remove('active');
+    const nb = document.getElementById('nav-'+p);
+    if (nb) nb.classList.remove('active');
+  });
+  document.getElementById('pg-'+id).classList.add('active');
+  const nb = document.getElementById('nav-'+id);
+  if (nb) nb.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== COPY =====
+async function copyEl(el) {
+  const txt = el.textContent;
+  try { await navigator.clipboard.writeText(txt); } catch(e) {
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+  }
+  showToast('📋 コピーしました！');
+}
+
+async function copyRoomCode() {
+  const code = document.getElementById('roomCode').textContent;
+  try { await navigator.clipboard.writeText(code); } catch(e) {}
+  showToast('📋 コードをコピー！');
+}
+
+// ===== MODAL =====
+function showM(id) { document.getElementById(id).classList.add('show'); }
+function closeM(id) { document.getElementById(id).classList.remove('show'); }
+
+// ===== STATUS =====
+function setSt(txt, cls) {
+  document.getElementById('stTxt').textContent = txt;
+  const d = document.getElementById('stDot');
+  d.className = 'st-dot'; if (cls) d.classList.add(cls);
+}
+
+// ===== WebRTC =====
+let localStream=null, remoteStream=null, pc=null, dc=null;
+let micOn=true, camOn=true, screenSharing=false, recording=false;
+let mediaRec=null, recChunks=[];
+const RTC_CFG = { iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}] };
+
+async function initPeer() {
+  if (!localStream) {
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+      document.getElementById('localVid').srcObject = localStream;
+      document.getElementById('lPH').style.display = 'none';
+    } catch(e) { showToast('⚠️ カメラ/マイクを許可してください'); return false; }
+  }
+  pc = new RTCPeerConnection(RTC_CFG);
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  pc.ontrack = ev => {
+    const rv = document.getElementById('remoteVid');
+    if (!remoteStream) { remoteStream = new MediaStream(); rv.srcObject = remoteStream; }
+    remoteStream.addTrack(ev.track);
+    document.getElementById('rPH').style.display = 'none';
+    document.getElementById('rSpin').style.display = 'none';
+    document.getElementById('vLive').classList.add('show');
+    setSt('接続中','on');
+    document.getElementById('endBtn').classList.add('show');
+    showToast('✅ 接続しました！');
+  };
+  pc.oniceconnectionstatechange = () => {
+    const s = pc.iceConnectionState;
+    if (['disconnected','failed','closed'].includes(s)) {
+      setSt('切断されました',''); document.getElementById('vLive').classList.remove('show');
+      showToast('📵 通話が終了しました');
+    }
+  };
+  return true;
+}
+
+async function createRoom() {
+  setSt('接続待ち中…','wait');
+  const ok = await initPeer(); if (!ok) { setSt('未接続',''); return; }
+  dc = pc.createDataChannel('chat'); setupDC(dc);
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await waitICE();
+  const code = Math.floor(100000+Math.random()*900000).toString();
+  document.getElementById('roomCode').textContent = code;
+  document.getElementById('roomDisp').textContent = '🏠 ルーム: '+code;
+  document.getElementById('roomDisp').classList.add('show');
+  document.getElementById('offerBox').textContent = JSON.stringify(pc.localDescription);
+  document.getElementById('rSpin').style.display = 'block';
+  showM('modalCreate');
+}
+
+async function acceptAnswer() {
+  const txt = document.getElementById('answerIn').value.trim();
+  if (!txt) { showToast('⚠️ アンサーを貼り付けてください'); return; }
+  try {
+    await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(txt)));
+    closeM('modalCreate');
+    setSt('接続完了！','on');
+    document.getElementById('vLive').classList.add('show');
+    showToast('📡 接続開始！');
+  } catch(e) { showToast('❌ アンサーが正しくありません'); }
+}
+
+async function startJoin() {
+  const ok = await initPeer(); if (!ok) return;
+  pc.ondatachannel = ev => { dc = ev.channel; setupDC(dc); };
+  showM('modalJoin');
+}
+
+async function generateAnswer() {
+  const txt = document.getElementById('offerIn').value.trim();
+  if (!txt) { showToast('⚠️ オファーを貼り付けてください'); return; }
+  try {
+    await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(txt)));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await waitICE();
+    document.getElementById('answerBox').textContent = JSON.stringify(pc.localDescription);
+    document.getElementById('answerSec').style.display = 'block';
+    document.getElementById('genAnswerBtn').style.display = 'none';
+    document.getElementById('rSpin').style.display = 'block';
+    setSt('オファー承認済み','wait');
+    showToast('📋 アンサーをコピーして相手に送ってください');
+  } catch(e) { showToast('❌ オファーが正しくありません'); }
+}
+
+function waitICE() {
+  return new Promise(r => {
+    if (pc.iceGatheringState==='complete') { r(); return; }
+    const f = () => { if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);r();} };
+    pc.addEventListener('icegatheringstatechange',f);
+    setTimeout(r,5000);
+  });
+}
+
+function setupDC(ch) {
+  ch.onopen = () => showToast('💬 チャット接続完了！');
+  ch.onmessage = ev => {
+    addMsg(ev.data,'them');
+    document.getElementById('chatBadge').style.display='flex';
+  };
+}
+
+function addMsg(txt, who) {
+  const msgs = document.getElementById('chatMsgs');
+  const d = document.createElement('div'); d.className='cmsg '+who;
+  const b = document.createElement('div'); b.className='cbubble'; b.textContent=txt;
+  d.appendChild(b); msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+}
+
+function sendChat() {
+  const i = document.getElementById('chatIn');
+  const t = i.value.trim(); if(!t) return;
+  if (dc && dc.readyState==='open') { dc.send(t); addMsg(t,'me'); }
+  else showToast('⚠️ 接続後にチャットできます');
+  i.value=''; document.getElementById('chatBadge').style.display='none';
+}
+
+function endCall() {
+  if(pc){pc.close();pc=null;}
+  if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
+  if(remoteStream){remoteStream.getTracks().forEach(t=>t.stop());remoteStream=null;}
+  document.getElementById('localVid').srcObject=null;
+  document.getElementById('remoteVid').srcObject=null;
+  document.getElementById('lPH').style.display='flex';
+  document.getElementById('rPH').style.display='flex';
+  document.getElementById('rSpin').style.display='none';
+  document.getElementById('vLive').classList.remove('show');
+  document.getElementById('vRec').classList.remove('show');
+  document.getElementById('endBtn').classList.remove('show');
+  document.getElementById('roomDisp').classList.remove('show');
+  setSt('未接続',''); micOn=true; camOn=true;
+  document.getElementById('micBtn').classList.add('on');
+  document.getElementById('camBtn').classList.add('on');
+  document.getElementById('micBtn').textContent='🎤';
+  document.getElementById('camBtn').textContent='📷';
+  showToast('📵 通話を終了しました');
+}
+
+function toggleMic() {
+  if(!localStream) return;
+  micOn=!micOn;
+  localStream.getAudioTracks().forEach(t=>t.enabled=micOn);
+  const b=document.getElementById('micBtn');
+  b.textContent=micOn?'🎤':'🔇'; b.classList.toggle('on',micOn);
+  showToast(micOn?'🎤 マイクON':'🔇 マイクOFF');
+}
+
+function toggleCam() {
+  if(!localStream) return;
+  camOn=!camOn;
+  localStream.getVideoTracks().forEach(t=>t.enabled=camOn);
+  const b=document.getElementById('camBtn');
+  b.textContent=camOn?'📷':'📵'; b.classList.toggle('on',camOn);
+  showToast(camOn?'📷 カメラON':'📷 カメラOFF');
+}
+
+async function toggleScreenShare() {
+  if(!pc) { showToast('⚠️ 接続中に画面共有できます'); return; }
+  if(!screenSharing) {
+    try {
+      const s = await navigator.mediaDevices.getDisplayMedia({video:true});
+      const t = s.getVideoTracks()[0];
+      const sender = pc.getSenders().find(s=>s.track&&s.track.kind==='video');
+      if(sender) sender.replaceTrack(t);
+      t.onended=()=>{screenSharing=false;document.getElementById('shareIcon').textContent='🖥';showToast('🖥 画面共有終了');};
+      screenSharing=true; document.getElementById('shareIcon').textContent='🟢';
+      showToast('🖥 画面共有開始！');
+    } catch(e) { showToast('⚠️ 画面共有がキャンセルされました'); }
+  } else {
+    if(localStream){const t=localStream.getVideoTracks()[0];const s=pc.getSenders().find(s=>s.track&&s.track.kind==='video');if(s&&t)s.replaceTrack(t);}
+    screenSharing=false; document.getElementById('shareIcon').textContent='🖥'; showToast('🖥 画面共有終了');
+  }
+}
+
+function toggleRecording() {
+  if(!localStream){showToast('⚠️ カメラ起動後に録画できます');return;}
+  if(!recording){
+    recChunks=[];
+    mediaRec=new MediaRecorder(localStream);
+    mediaRec.ondataavailable=e=>{if(e.data.size>0)recChunks.push(e.data);};
+    mediaRec.onstop=()=>{
+      const blob=new Blob(recChunks,{type:'video/webm'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download='conemoni_rec_'+Date.now()+'.webm'; a.click();
+      showToast('💾 録画を保存しました！');
+    };
+    mediaRec.start(); recording=true;
+    document.getElementById('vRec').classList.add('show');
+    document.getElementById('recIcon').textContent='🔴';
+    showToast('🔴 録画開始！');
+  } else {
+    mediaRec.stop(); recording=false;
+    document.getElementById('vRec').classList.remove('show');
+    document.getElementById('recIcon').textContent='🎥';
+  }
+}
+
+function toggleFullscreen() {
+  const el=document.getElementById('videoArea');
+  if(!document.fullscreenElement){el.requestFullscreen&&el.requestFullscreen();showToast('⛶ 全画面表示');}
+  else{document.exitFullscreen&&document.exitFullscreen();}
+}
+
+// ===== Eラーニング =====
+function setGrade(el, name) {
+  document.querySelectorAll('.grade-tab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  showToast('📚 '+name+'のコンテンツを表示');
+}
+
+// ===== 行政掲示板 =====
+function setNoticeTab(el, name) {
+  document.querySelectorAll('.ntab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  showToast('📋 '+name+'の情報を表示');
+}
+
+// ===== スマート家電 =====
+let tempVal = 26;
+function changeTemp(d) {
+  tempVal = Math.max(16, Math.min(32, tempVal+d));
+  document.getElementById('tempNum').textContent = tempVal+'℃';
+  showToast('🌡 設定温度: '+tempVal+'℃');
+}
+
+function toggleSwitch(btn) {
+  btn.classList.toggle('on');
+  showToast(btn.classList.contains('on') ? '✅ ONにしました' : '⭕ OFFにしました');
+}
+
+function toggleDevice(el, name) {
+  el.classList.toggle('on'); el.classList.toggle('off');
+  const s = el.querySelector('.device-status');
+  const isOn = el.classList.contains('on');
+  if(name==='エアコン') s.textContent = isOn?'冷房 26℃':'OFF';
+  else if(name==='冷蔵庫') s.textContent = isOn?'3℃ 正常':'OFF';
+  else if(name==='監視カメラ') s.textContent = isOn?'録画中':'OFF';
+  else if(name==='スマートキー') s.textContent = isOn?'施錠済み':'解錠中';
+  else if(name==='炊飯器') s.textContent = isOn?'保温中':'OFF';
+  else if(name==='太陽光発電') s.textContent = isOn?'発電中':'停止';
+  else if(name==='蓄電池') s.textContent = isOn?'78%':'OFF';
+  else s.textContent = isOn ? 'ON' : 'OFF';
+  showToast((isOn?'✅ ':'⭕ ')+name+' '+(isOn?'ON':'OFF'));
+}
+
+// ===== Keyboard =====
+document.addEventListener('keydown', e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
+  if(e.key==='m'||e.key==='M') toggleMic();
+  if(e.key==='c'||e.key==='C') toggleCam();
+  if(e.key==='Escape'){closeM('modalCreate');closeM('modalJoin');}
+});
+document.getElementById('chatIn').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}
+});
+</script>
+</body>
+</html>
